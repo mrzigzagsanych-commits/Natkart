@@ -1,14 +1,452 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTRAIA — Персональная натальная карта и код личности</title>
+  <style>
+    :root {
+      --bg: #070913;
+      --card: rgba(19, 24, 46, 0.82);
+      --card-light: rgba(29, 36, 68, 0.78);
+      --accent: #a78bfa;
+      --gold: #f59e0b;
+      --gold-light: #fcd34d;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: rgba(167, 139, 250, 0.24);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(ellipse at 50% 0%, #1d1642 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    #starfield {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 24px 64px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      margin-bottom: 42px;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+    }
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #8b5cf6, #f59e0b);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.45);
+    }
+    .logo-text { font-size: 20px; font-weight: 800; letter-spacing: 0.12em; }
+    .logo-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.06em; display: block; margin-top: -3px; }
+    .status-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+      .wheel-wrap { order: -1; max-width: 300px; margin: 0 auto; }
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(167, 139, 250, 0.14);
+      border: 1px solid var(--border);
+      color: var(--gold-light);
+      font-size: 13px;
+      font-weight: 500;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(30px, 4.2vw, 46px);
+      line-height: 1.14;
+      margin-bottom: 16px;
+      font-weight: 800;
+      background: linear-gradient(180deg, #ffffff 30%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle { color: var(--muted); font-size: 16.5px; margin-bottom: 26px; max-width: 540px; }
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .checklist { list-style: none; display: grid; gap: 10px; margin-bottom: 22px; font-size: 15px; color: #e2e8f0; }
+    .checklist li { display: flex; align-items: center; gap: 10px; }
+    .checklist span { color: var(--gold); font-weight: 700; }
+    .wheel-wrap { position: relative; display: grid; place-items: center; }
+    .wheel-glow {
+      position: absolute;
+      width: 82%;
+      height: 82%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(139, 92, 246, 0.32) 0%, rgba(245, 158, 11, 0.08) 50%, transparent 72%);
+      filter: blur(18px);
+      z-index: 0;
+    }
+    .astro-svg { position: relative; z-index: 1; width: 100%; max-width: 390px; height: auto; filter: drop-shadow(0 0 25px rgba(139, 92, 246, 0.25)); }
+    .spin-slow { transform-origin: 200px 200px; animation: rotateSlow 70s linear infinite; }
+    .spin-reverse { transform-origin: 200px 200px; animation: rotateRev 45s linear infinite; }
+    .spin-fast .spin-slow { animation-duration: 6s; }
+    .spin-fast .spin-reverse { animation-duration: 4s; }
+    @keyframes rotateSlow { to { transform: rotate(360deg); } }
+    @keyframes rotateRev { to { transform: rotate(-360deg); } }
+    .progress-wrap { display: flex; gap: 8px; margin-bottom: 22px; }
+    .progress-step { height: 5px; flex: 1; border-radius: 99px; background: #232a4a; transition: 0.3s; }
+    .progress-step.active { background: linear-gradient(90deg, #8b5cf6, #f59e0b); }
+    label { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 7px; }
+    input[type="text"], input[type="date"], input[type="time"] {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid #2e375c;
+      background: var(--card-light);
+      color: #fff;
+      font-size: 15.5px;
+      margin-bottom: 16px;
+      outline: none;
+      transition: 0.2s;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.15); }
+    .checkbox-row { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+    .options { display: grid; gap: 10px; margin-bottom: 20px; }
+    .option-btn {
+      text-align: left;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: 1px solid #2e375c;
+      background: var(--card-light);
+      color: var(--text);
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .option-btn.selected, .option-btn:hover { border-color: var(--gold); background: rgba(245, 158, 11, 0.12); }
+    .btn {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(109, 40, 217, 0.35);
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 14px 30px rgba(139, 92, 246, 0.45); }
+    .btn:disabled { opacity: 0.65; cursor: wait; }
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; font-weight: 700; box-shadow: 0 10px 25px rgba(245, 158, 11, 0.3); }
+    .btn-ghost { background: transparent; border: 1px solid #2e375c; color: var(--muted); margin-top: 10px; box-shadow: none; }
+    .hidden { display: none !important; }
+    .features-section { margin-top: 64px; }
+    .features-head { text-align: center; margin-bottom: 28px; }
+    .features-head h2 { font-size: 24px; margin-bottom: 6px; }
+    .features-head p { color: var(--muted); font-size: 15px; }
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 820px) { .features-grid { grid-template-columns: 1fr; } }
+    .feature-item { background: rgba(19, 24, 46, 0.65); border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 18px; padding: 22px; }
+    .feature-icon { width: 40px; height: 40px; border-radius: 10px; background: rgba(167, 139, 250, 0.14); color: var(--gold-light); display: grid; place-items: center; font-size: 19px; margin-bottom: 14px; }
+    .feature-item h3 { font-size: 16.5px; margin-bottom: 6px; }
+    .feature-item p { font-size: 14px; color: var(--muted); }
+    .loader-box { text-align: center; padding: 40px 20px; }
+    .spinner { width: 50px; height: 50px; border: 4px solid rgba(167, 139, 250, 0.2); border-top-color: var(--gold); border-radius: 50%; margin: 0 auto 20px; animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .section-title { font-size: 20px; font-weight: 700; margin-bottom: 10px; color: #fff; }
+    .teaser-text { color: #e2e8f0; font-size: 15.5px; margin-bottom: 14px; white-space: pre-line; }
+    .locked-card { margin-top: 16px; padding: 18px 20px; border-radius: 15px; background: var(--card-light); border: 1px solid #2e375c; }
+    .blur-content { filter: blur(5px); user-select: none; opacity: 0.65; font-size: 14px; color: var(--muted); }
+    .paywall-box { margin-top: 24px; padding: 24px; border-radius: 18px; background: linear-gradient(180deg, rgba(139, 92, 246, 0.18), rgba(15, 19, 38, 0.95)); border: 1px solid var(--gold); text-align: center; }
+    .price { font-size: 32px; font-weight: 800; margin: 6px 0; color: #fff; }
+    .price span { font-size: 16px; color: var(--muted); text-decoration: line-through; margin-left: 8px; font-weight: 400; }
+    footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.06); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 13px; color: #64748b; }
+    .link-btn { background: none; border: none; color: #94a3b8; text-decoration: underline; cursor: pointer; font-size: 13px; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 5, 12, 0.8); backdrop-filter: blur(6px); z-index: 50; display: grid; place-items: center; padding: 20px; }
+    .modal-box { max-width: 520px; width: 100%; background: #12172e; border: 1px solid var(--border); border-radius: 18px; padding: 26px; color: #cbd5e1; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <canvas id="starfield"></canvas>
+
+  <div class="wrapper">
+    <header>
+      <a href="#" class="logo" onclick="location.reload()">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+            <circle cx="12" cy="12" r="9" opacity="0.6"/>
+            <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" fill="#fff"/>
+          </svg>
+        </div>
+        <div>
+          <span class="logo-text">ASTRAIA</span>
+          <span class="logo-sub">НАТАЛЬНАЯ АНАЛИТИКА</span>
+        </div>
+      </a>
+      <div class="status-pill">
+        <span class="dot"></span>
+        <span>Расчёт эфемерид онлайн</span>
+      </div>
+    </header>
+
+    <div class="hero-grid">
+      <div>
+        <!-- ЭКРАН 1: HERO -->
+        <div id="hero-screen">
+          <div class="badge">✦ Персональный разбор по дате, времени и городу</div>
+          <h1>Узнайте ваш врождённый код личности по натальной карте</h1>
+          <p class="subtitle">
+            Глубокий портрет вашего характера, денежного потенциала и сценариев в отношениях без сложной терминологии. Первый блок разбора — бесплатно.
+          </p>
+          <div class="card">
+            <ul class="checklist">
+              <li><span>✦</span> Ядро личности: Солнце, Луна и ваш внутренний баланс</li>
+              <li><span>✦</span> Денежный канал: где лежат ваши главные точки роста</li>
+              <li><span>✦</span> Любовь и близость: какой партнёр подходит именно вам</li>
+            </ul>
+            <button class="btn" onclick="startQuiz()">Рассчитать мою карту бесплатно</button>
+          </div>
+        </div>
+
+        <!-- ЭКРАН 2: КВИЗ -->
+        <div id="quiz-screen" class="card hidden">
+          <div class="progress-wrap">
+            <div class="progress-step active" id="p1"></div>
+            <div class="progress-step" id="p2"></div>
+            <div class="progress-step" id="p3"></div>
+            <div class="progress-step" id="p4"></div>
+          </div>
+
+          <div id="step-1">
+            <div class="section-title">Шаг 1 из 4. Как к вам обращаться?</div>
+            <label for="user-name">Ваше имя</label>
+            <input type="text" id="user-name" placeholder="Например, Анна" />
+            <button class="btn" onclick="nextStep(2)">Продолжить</button>
+          </div>
+
+          <div id="step-2" class="hidden">
+            <div class="section-title">Шаг 2 из 4. Дата рождения</div>
+            <label for="birth-date">Укажите день, месяц и год</label>
+            <input type="date" id="birth-date" />
+            <button class="btn" onclick="nextStep(3)">Продолжить</button>
+            <button class="btn btn-ghost" onclick="nextStep(1)">Назад</button>
+          </div>
+
+          <div id="step-3" class="hidden">
+            <div class="section-title">Шаг 3 из 4. Координаты и время</div>
+            <label for="birth-city">Город рождения</label>
+            <input type="text" id="birth-city" placeholder="Например, Санкт-Петербург" />
+            <label for="birth-time">Точное время рождения</label>
+            <input type="time" id="birth-time" />
+            <label class="checkbox-row">
+              <input type="checkbox" id="unknown-time" onchange="toggleTime()" />
+              Не помню точное время (построить космограмму)
+            </label>
+            <button class="btn" onclick="nextStep(4)">Продолжить</button>
+            <button class="btn btn-ghost" onclick="nextStep(2)">Назад</button>
+          </div>
+
+          <div id="step-4" class="hidden">
+            <div class="section-title">Шаг 4 из 4. На чём сделать акцент?</div>
+            <div class="options" id="priority-options">
+              <button type="button" class="option-btn selected" data-val="характер и таланты">✦ Характер, таланты и предназначение</button>
+              <button type="button" class="option-btn" data-val="деньги и карьера">✦ Деньги, карьера и точки роста</button>
+              <button type="button" class="option-btn" data-val="отношения">✦ Любовь, совместимость и отношения</button>
+            </div>
+            <button class="btn" onclick="runCalculation()">Построить натальную карту</button>
+            <button class="btn btn-ghost" onclick="nextStep(3)">Назад</button>
+          </div>
+        </div>
+
+        <!-- ЭКРАН 3: АНИМАЦИЯ РАСЧЁТА -->
+        <div id="loading-screen" class="card loader-box hidden">
+          <div class="spinner"></div>
+          <div class="section-title" id="loading-text">Вычисляем положение Солнца и Луны…</div>
+          <p style="color:var(--muted); font-size:14px;" id="loading-sub">Синхронизируем координаты и аспекты планет</p>
+        </div>
+
+        <!-- ЭКРАН 4: РЕЗУЛЬТАТ + PAYWALL -->
+        <div id="result-screen" class="hidden">
+          <div class="card">
+            <div class="badge" id="res-meta">Карта построена</div>
+            <div class="section-title" id="res-title">Ядро вашей личности</div>
+            <p class="teaser-text" id="res-teaser-1"></p>
+            <p class="teaser-text" id="res-teaser-2"></p>
+
+            <div id="locked-sections">
+              <div class="locked-card">
+                <div class="section-title">🔒 Деньги, карьера и природные таланты</div>
+                <div class="blur-content">
+                  Ваш финансовый канал раскрывается через самостоятельные решения и работу на результат. Главный денежный тормоз связан с привычкой откладывать старт до идеального момента…
+                </div>
+              </div>
+
+              <div class="locked-card">
+                <div class="section-title">🔒 Любовь и сценарий в отношениях</div>
+                <div class="blur-content">
+                  В близких отношениях вам важны интеллектуальная глубина и уважение личных границ. Положение Венеры указывает на повторяющийся сценарий выбора партнёра…
+                </div>
+              </div>
+
+              <div class="locked-card">
+                <div class="section-title">🔒 Слепые зоны и личная формула силы</div>
+                <div class="blur-content">
+                  Основная утечка энергии происходит там, где вы берёте на себя чужую ответственность. Три ключевых правила, которые возвращают вам ресурс…
+                </div>
+              </div>
+
+              <div class="paywall-box">
+                <div style="font-size:13px; color:var(--gold-light); font-weight:700; letter-spacing:0.06em;">ПОЛНАЯ РАСШИФРОВКА КАРТЫ</div>
+                <div class="price">290 ₽ <span>790 ₽</span></div>
+                <p style="font-size:14px; color:#cbd5e1; margin-bottom:16px;">
+                  Мгновенный доступ ко всем закрытым главам про финансы, личную жизнь, слепые зоны и вашу формулу силы.
+                </p>
+                <button class="btn btn-gold" id="unlock-btn" onclick="unlockFull()">Открыть полный разбор за 290 ₽</button>
+              </div>
+            </div>
+
+            <div id="full-sections" class="hidden" style="margin-top:20px;">
+              <div class="locked-card">
+                <div class="section-title">✦ Деньги, карьера и природные таланты</div>
+                <p class="teaser-text" id="full-money"></p>
+              </div>
+              <div class="locked-card">
+                <div class="section-title">✦ Любовь и сценарий в отношениях</div>
+                <p class="teaser-text" id="full-love"></p>
+              </div>
+              <div class="locked-card">
+                <div class="section-title">✦ Слепые зоны и личная формула силы</div>
+                <p class="teaser-text" id="full-shadow"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ПРАВАЯ КОЛОНКА: НАТАЛЬНАЯ КАРТА -->
+      <div class="wheel-wrap" id="astro-wheel">
+        <div class="wheel-glow"></div>
+        <svg class="astro-svg" viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="goldGrad" x1="0" y1="0" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fcd34d" stop-opacity="0.9"/>
+              <stop offset="50%" stop-color="#a78bfa" stop-opacity="0.8"/>
+              <stop offset="100%" stop-color="#f59e0b" stop-opacity="0.9"/>
+            </linearGradient>
+          </defs>
+          <circle cx="200" cy="200" r="190" stroke="url(#goldGrad)" stroke-width="1.5" stroke-dasharray="4 6"/>
+          <circle cx="200" cy="200" r="174" stroke="url(#goldGrad)" stroke-width="2"/>
+          <circle cx="200" cy="200" r="142" stroke="rgba(167,139,250,0.45)" stroke-width="1.2"/>
+          <circle cx="200" cy="200" r="95" stroke="rgba(245,158,11,0.4)" stroke-width="1"/>
+          <g class="spin-slow">
+            <line x1="200" y1="10" x2="200" y2="390" stroke="rgba(167,139,250,0.22)" stroke-width="1"/>
+            <line x1="10" y1="200" x2="390" y2="200" stroke="rgba(167,139,250,0.22)" stroke-width="1"/>
+            <line x1="65" y1="65" x2="335" y2="335" stroke="rgba(167,139,250,0.22)" stroke-width="1"/>
+            <line x1="335" y1="65" x2="65" y2="335" stroke="rgba(167,139,250,0.22)" stroke-width="1"/>
+            <g fill="#fcd34d" font-size="15" font-family="serif" text-anchor="middle" dominant-baseline="middle">
+              <text x="200" y="42">♈</text><text x="279" y="63">♉</text><text x="337" y="121">♊</text>
+              <text x="358" y="200">♋</text><text x="337" y="279">♌</text><text x="279" y="337">♍</text>
+              <text x="200" y="358">♎</text><text x="121" y="337">♏</text><text x="63" y="279">♐</text>
+              <text x="42" y="200">♑</text><text x="63" y="121">♒</text><text x="121" y="63">♓</text>
+            </g>
+          </g>
+          <g class="spin-reverse">
+            <polygon points="200,60 321,270 79,270" stroke="#a78bfa" stroke-width="1.3" fill="rgba(139,92,246,0.06)"/>
+            <polygon points="200,340 321,130 79,130" stroke="#f59e0b" stroke-width="1.3" fill="rgba(245,158,11,0.05)"/>
+            <circle cx="200" cy="60" r="4" fill="#fcd34d"/>
+            <circle cx="321" cy="270" r="4" fill="#a78bfa"/>
+            <circle cx="79" cy="270" r="4" fill="#34d399"/>
+            <circle cx="200" cy="340" r="4" fill="#f59e0b"/>
+          </g>
+          <circle cx="200" cy="200" r="34" fill="#13182e" stroke="url(#goldGrad)" stroke-width="1.5"/>
+          <path d="M200 176L205 195L224 200L205 205L200 224L195 205L176 200L195 195L200 176Z" fill="#fcd34d"/>
+        </svg>
+      </div>
+    </div>
+
+    <section class="features-section">
+      <div class="features-head">
+        <h2>Что вы получите в персональной карте</h2>
+        <p>Никаких разрозненных таблиц — связный психологический портрет простым языком</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-item">
+          <div class="feature-icon">☉</div>
+          <h3>Синтез Солнца и Луны</h3>
+          <p>Как устроены ваши сознательные цели и истинные эмоциональные потребности, и почему между ними возникает конфликт.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">◈</div>
+          <h3>Финансовый сценарий</h3>
+          <p>Через какие роли, формат работы и решения к вам быстрее приходят деньги и где скрыт главный тормоз роста.</p>
+        </div>
+        <div class="feature-item">
+          <div class="feature-icon">☾</div>
+          <h3>Код отношений</h3>
+          <p>Какой тип партнёра даёт вам опору, а какие сценарии в близости повторяются по привычке.</p>
+        </div>
+      </div>
+    </section>
+
     <footer>
       <div>
         <div style="color:#cbd5e1; font-weight:600; margin-bottom:4px;">
-          Исполнитель: Емельянов Станислав Александрович (самозанятый, плательщик НПД)
+          Исполнитель: Емельянов Станислав Александрович (налогоплательщик)
         </div>
         <div>ИНН: 600500789630 • Контакт для связи: Natkartonline@yandex.ru</div>
         <div style="margin-top:4px;">© 2026 ASTRAIA (neroai.online). Все права защищены.</div>
       </div>
       <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
         <button class="link-btn" onclick="toggleOffer(true)">Публичная оферта и условия получения</button>
-        <span style="font-size:12px;">Цифровой продукт • Доступ онлайн сразу после оплаты</span>
+        <span style="font-size:12px;">Цифровой продукт • Стоимость полного разбора: 290 ₽ • Доступ онлайн после оплаты</span>
       </div>
     </footer>
   </div>
@@ -17,10 +455,10 @@
     <div class="modal-box" onclick="event.stopPropagation()" style="max-height:85vh; overflow-y:auto;">
       <div class="section-title">Публичная оферта и реквизиты</div>
       <p style="margin-bottom:10px;">
-        <strong>1. Исполнитель:</strong> Емельянов Станислав Александрович, физическое лицо, применяющее специальный налоговый режим «Налог на профессиональный доход» (самозанятый), ИНН 600500789630. Контактный адрес: Natkartonline@yandex.ru.
+        <strong>1. Исполнитель:</strong> Емельянов Станислав Александрович, налогоплательщик, ИНН 600500789630. Контактный адрес: Natkartonline@yandex.ru.
       </p>
       <p style="margin-bottom:10px;">
-        <strong>2. Предмет и стоимость:</strong> Исполнитель предоставляет Пользователю доступ к автоматизированному цифровому информационному материалу — персональному текстовому разбору по дате, времени и месту рождения. Базовый вводный блок предоставляется бесплатно; стоимость полного расширенного разбора составляет <strong>290 ₽</strong> (НДС не облагается в связи с применением НПД).
+        <strong>2. Предмет и стоимость:</strong> Исполнитель предоставляет Пользователю доступ к автоматизированному цифровому информационному материалу — персональному текстовому разбору по дате, времени и месту рождения. Базовый вводный блок предоставляется бесплатно; стоимость полного расширенного разбора составляет <strong>290 ₽</strong>.
       </p>
       <p style="margin-bottom:10px;">
         <strong>3. Порядок оплаты и получения:</strong> Оплата производится онлайн через платёжный сервис ЮKassa. Сразу после подтверждения успешной оплаты полный текст разбора автоматически открывается на странице сайта neroai.online в электронном виде.
@@ -31,3 +469,190 @@
       <button class="btn" style="margin-top:8px;" onclick="toggleOffer(false)">Понятно</button>
     </div>
   </div>
+
+  <script>
+    // Вебхуки Nodul (prod)
+    const API_ORDER_URL = "https://webhook.nodul.ru/24175/prod/natal/order";
+    const API_FULL_URL  = "https://webhook.nodul.ru/24175/prod/natal/full";
+
+    // Состояние текущей заявки
+    let currentOrder = {
+      request_id: null,
+      name: "",
+      birthDate: "",
+      birthTime: "",
+      birthCity: "",
+      priority: "характер и таланты"
+    };
+
+    // Звёздное небо
+    const canvas = document.getElementById("starfield");
+    const ctx = canvas.getContext("2d");
+    let stars = [];
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      stars = Array.from({ length: 90 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.5 + 0.3,
+        a: Math.random(),
+        d: (Math.random() - 0.5) * 0.015
+      }));
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const s of stars) {
+        s.a += s.d;
+        if (s.a <= 0.1 || s.a >= 0.95) s.d *= -1;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(226, 232, 240, ${s.a})`;
+        ctx.fill();
+      }
+      requestAnimationFrame(drawStars);
+    }
+    drawStars();
+
+    // Квиз
+    document.querySelectorAll("#priority-options .option-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#priority-options .option-btn").forEach(b => b.classList.remove("selected"));
+        btn.classList.add("selected");
+        currentOrder.priority = btn.dataset.val;
+      });
+    });
+
+    function startQuiz() {
+      document.getElementById("hero-screen").classList.add("hidden");
+      document.getElementById("quiz-screen").classList.remove("hidden");
+    }
+
+    function nextStep(step) {
+      if (step === 2 && !document.getElementById("user-name").value.trim()) {
+        alert("Пожалуйста, введите ваше имя");
+        return;
+      }
+      if (step === 3 && !document.getElementById("birth-date").value) {
+        alert("Пожалуйста, укажите дату рождения");
+        return;
+      }
+      for (let i = 1; i <= 4; i++) {
+        document.getElementById("step-" + i).classList.toggle("hidden", i !== step);
+        document.getElementById("p" + i).classList.toggle("active", i <= step);
+      }
+    }
+
+    function toggleTime() {
+      const unknown = document.getElementById("unknown-time").checked;
+      const timeInput = document.getElementById("birth-time");
+      timeInput.disabled = unknown;
+      if (unknown) timeInput.value = "";
+    }
+
+    function toggleOffer(show) {
+      document.getElementById("offer-modal").classList.toggle("hidden", !show);
+    }
+
+    // Этап 1: запрос тизера в Nodul (/natal/order)
+    async function runCalculation() {
+      currentOrder.name = document.getElementById("user-name").value.trim();
+      currentOrder.birthDate = document.getElementById("birth-date").value;
+      currentOrder.birthCity = document.getElementById("birth-city").value.trim() || "не указан";
+      const unknownTime = document.getElementById("unknown-time").checked;
+      currentOrder.birthTime = unknownTime ? "космограмма" : (document.getElementById("birth-time").value || "космограмма");
+
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("loading-screen").classList.remove("hidden");
+      document.getElementById("astro-wheel").classList.add("spin-fast");
+
+      const messages = [
+        "Вычисляем положение Солнца и Луны…",
+        "Строим аспекты и связи домов…",
+        "Формируем ядро вашей личности…"
+      ];
+      let idx = 0;
+      const timer = setInterval(() => {
+        idx = (idx + 1) % messages.length;
+        document.getElementById("loading-text").textContent = messages[idx];
+      }, 1500);
+
+      try {
+        const res = await fetch(API_ORDER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: currentOrder.name,
+            birthDate: currentOrder.birthDate,
+            birthTime: currentOrder.birthTime,
+            birthCity: currentOrder.birthCity,
+            priority: currentOrder.priority
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Ошибка расчёта");
+
+        currentOrder.request_id = data.request_id;
+
+        document.getElementById("res-meta").textContent =
+          `Заявка №${data.request_id} • ${currentOrder.name} • ${currentOrder.birthDate} • ${currentOrder.birthCity}`;
+        document.getElementById("res-title").textContent = `${currentOrder.name}, вот ядро вашей натальной карты`;
+        document.getElementById("res-teaser-1").textContent = data.teaser_1 || "";
+        document.getElementById("res-teaser-2").textContent = data.teaser_2 || "";
+
+        document.getElementById("loading-screen").classList.add("hidden");
+        document.getElementById("result-screen").classList.remove("hidden");
+      } catch (err) {
+        alert("Не удалось построить карту: " + err.message + ". Попробуйте ещё раз.");
+        document.getElementById("loading-screen").classList.add("hidden");
+        document.getElementById("quiz-screen").classList.remove("hidden");
+      } finally {
+        clearInterval(timer);
+        document.getElementById("astro-wheel").classList.remove("spin-fast");
+      }
+    }
+
+    // Этап 2: получение полного разбора (/natal/full)
+    async function unlockFull() {
+      const btn = document.getElementById("unlock-btn");
+      btn.disabled = true;
+      btn.textContent = "Формируем полный разбор (30–50 сек)…";
+      document.getElementById("astro-wheel").classList.add("spin-fast");
+
+      try {
+        const res = await fetch(API_FULL_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            request_id: currentOrder.request_id,
+            name: currentOrder.name,
+            birthDate: currentOrder.birthDate,
+            birthTime: currentOrder.birthTime,
+            birthCity: currentOrder.birthCity,
+            priority: currentOrder.priority
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || "Ошибка получения полного разбора");
+
+        document.getElementById("full-money").textContent = data.money || "";
+        document.getElementById("full-love").textContent = data.love || "";
+        document.getElementById("full-shadow").textContent = data.shadow || "";
+
+        document.getElementById("locked-sections").classList.add("hidden");
+        document.getElementById("full-sections").classList.remove("hidden");
+      } catch (err) {
+        alert("Ошибка при загрузке полного разбора: " + err.message);
+        btn.disabled = false;
+        btn.textContent = "Открыть полный разбор за 290 ₽";
+      } finally {
+        document.getElementById("astro-wheel").classList.remove("spin-fast");
+      }
+    }
+  </script>
+</body>
+</html>
