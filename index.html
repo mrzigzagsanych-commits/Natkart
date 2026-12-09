@@ -219,7 +219,7 @@
 
   <div class="wrapper">
     <header>
-      <a href="#" class="logo" onclick="location.reload()">
+      <a href="#" class="logo" onclick="resetApp()">
         <div class="logo-icon">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
             <circle cx="12" cy="12" r="9" opacity="0.6"/>
@@ -349,7 +349,7 @@
                 <p style="font-size:14px; color:#cbd5e1; margin-bottom:16px;">
                   Мгновенный доступ ко всем закрытым главам про финансы, личную жизнь, слепые зоны и вашу формулу силы.
                 </p>
-                <button class="btn btn-gold" id="unlock-btn" onclick="unlockFull()">Открыть полный разбор за 290 ₽</button>
+                <button class="btn btn-gold" id="unlock-btn" onclick="startPayment()">Открыть полный разбор за 290 ₽</button>
               </div>
             </div>
 
@@ -471,21 +471,43 @@
   </div>
 
   <script>
-    // Вебхуки Nodul (prod)
     const API_ORDER_URL = "https://webhook.nodul.ru/24175/prod/natal/order";
+    const API_PAY_URL   = "https://webhook.nodul.ru/24175/prod/natal/pay";
     const API_FULL_URL  = "https://webhook.nodul.ru/24175/prod/natal/full";
+    const STORAGE_KEY   = "astraia_natal_order";
 
-    // Состояние текущей заявки
     let currentOrder = {
       request_id: null,
       name: "",
       birthDate: "",
       birthTime: "",
       birthCity: "",
-      priority: "характер и таланты"
+      priority: "характер и таланты",
+      teaser_1: "",
+      teaser_2: ""
     };
 
-    // Звёздное небо
+    function saveOrderState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentOrder));
+      } catch (_) {}
+    }
+
+    function loadOrderState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          currentOrder = { ...currentOrder, ...parsed };
+        }
+      } catch (_) {}
+    }
+
+    function resetApp() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      window.location.href = window.location.pathname;
+    }
+
     const canvas = document.getElementById("starfield");
     const ctx = canvas.getContext("2d");
     let stars = [];
@@ -516,7 +538,6 @@
     }
     drawStars();
 
-    // Квиз
     document.querySelectorAll("#priority-options .option-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll("#priority-options .option-btn").forEach(b => b.classList.remove("selected"));
@@ -556,7 +577,20 @@
       document.getElementById("offer-modal").classList.toggle("hidden", !show);
     }
 
-    // Этап 1: запрос тизера в Nodul (/natal/order)
+    function renderTeaserScreen() {
+      document.getElementById("res-meta").textContent =
+        `Заявка №${currentOrder.request_id} • ${currentOrder.name || "Гость"} • ${currentOrder.birthDate || ""} • ${currentOrder.birthCity || ""}`;
+      document.getElementById("res-title").textContent =
+        `${currentOrder.name || "Ваш"}, вот ядро натальной карты`;
+      document.getElementById("res-teaser-1").textContent = currentOrder.teaser_1 || "";
+      document.getElementById("res-teaser-2").textContent = currentOrder.teaser_2 || "";
+
+      document.getElementById("hero-screen").classList.add("hidden");
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("loading-screen").classList.add("hidden");
+      document.getElementById("result-screen").classList.remove("hidden");
+    }
+
     async function runCalculation() {
       currentOrder.name = document.getElementById("user-name").value.trim();
       currentOrder.birthDate = document.getElementById("birth-date").value;
@@ -596,15 +630,11 @@
         if (!res.ok || !data.ok) throw new Error(data.error || "Ошибка расчёта");
 
         currentOrder.request_id = data.request_id;
+        currentOrder.teaser_1 = data.teaser_1 || "";
+        currentOrder.teaser_2 = data.teaser_2 || "";
+        saveOrderState();
 
-        document.getElementById("res-meta").textContent =
-          `Заявка №${data.request_id} • ${currentOrder.name} • ${currentOrder.birthDate} • ${currentOrder.birthCity}`;
-        document.getElementById("res-title").textContent = `${currentOrder.name}, вот ядро вашей натальной карты`;
-        document.getElementById("res-teaser-1").textContent = data.teaser_1 || "";
-        document.getElementById("res-teaser-2").textContent = data.teaser_2 || "";
-
-        document.getElementById("loading-screen").classList.add("hidden");
-        document.getElementById("result-screen").classList.remove("hidden");
+        renderTeaserScreen();
       } catch (err) {
         alert("Не удалось построить карту: " + err.message + ". Попробуйте ещё раз.");
         document.getElementById("loading-screen").classList.add("hidden");
@@ -615,11 +645,47 @@
       }
     }
 
-    // Этап 2: получение полного разбора (/natal/full)
-    async function unlockFull() {
+    async function startPayment() {
       const btn = document.getElementById("unlock-btn");
       btn.disabled = true;
-      btn.textContent = "Формируем полный разбор (30–50 сек)…";
+      btn.textContent = "Переходим к оплате…";
+      saveOrderState();
+
+      try {
+        const res = await fetch(API_PAY_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            request_id: currentOrder.request_id,
+            name: currentOrder.name,
+            birthDate: currentOrder.birthDate,
+            birthTime: currentOrder.birthTime,
+            birthCity: currentOrder.birthCity,
+            priority: currentOrder.priority
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.ok || !data.confirmation_url) {
+          throw new Error(data.error || "Не удалось создать платёж");
+        }
+
+        window.location.href = data.confirmation_url;
+      } catch (err) {
+        alert("Ошибка создания платежа: " + err.message);
+        btn.disabled = false;
+        btn.textContent = "Открыть полный разбор за 290 ₽";
+      }
+    }
+
+    async function unlockFull(fromRedirect = false) {
+      const btn = document.getElementById("unlock-btn");
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = fromRedirect
+          ? "Проверяем оплату и формируем полный разбор…"
+          : "Формируем полный разбор (30–50 сек)…";
+      }
       document.getElementById("astro-wheel").classList.add("spin-fast");
 
       try {
@@ -646,13 +712,29 @@
         document.getElementById("locked-sections").classList.add("hidden");
         document.getElementById("full-sections").classList.remove("hidden");
       } catch (err) {
-        alert("Ошибка при загрузке полного разбора: " + err.message);
-        btn.disabled = false;
-        btn.textContent = "Открыть полный разбор за 290 ₽";
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Открыть полный разбор за 290 ₽";
+        }
+        if (!fromRedirect) {
+          alert("Ошибка при загрузке полного разбора: " + err.message);
+        }
       } finally {
         document.getElementById("astro-wheel").classList.remove("spin-fast");
       }
     }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadOrderState();
+      const params = new URLSearchParams(window.location.search);
+      const returnedOrderId = params.get("order_id");
+      if (returnedOrderId) {
+        currentOrder.request_id = returnedOrderId;
+        saveOrderState();
+        renderTeaserScreen();
+        unlockFull(true);
+      }
+    });
   </script>
 </body>
 </html>
