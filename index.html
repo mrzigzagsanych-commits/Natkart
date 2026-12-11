@@ -4,6 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ASTRAIA — Персональная натальная карта и код личности</title>
+
+  <!-- Яндекс.Метрика -->
+  <script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+      m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+      m[i].l=1*new Date();
+      for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+      k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114981637', 'ym');
+
+    ym(114981637, 'init', {
+      ssr:true,
+      webvisor:true,
+      clickmap:true,
+      ecommerce:"dataLayer",
+      accurateTrackBounce:true,
+      trackLinks:true
+    });
+  </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/114981637" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+  <!-- /Яндекс.Метрика -->
+
   <style>
     :root {
       --bg: #070913;
@@ -467,10 +489,23 @@
   </div>
 
   <script>
+    const YM_COUNTER_ID = 114981637;
     const API_ORDER_URL = "https://webhook.nodul.ru/24175/prod/natal/order";
     const API_PAY_URL   = "https://webhook.nodul.ru/24175/prod/natal/pay";
     const API_FULL_URL  = "https://webhook.nodul.ru/24175/prod/natal/full";
     const STORAGE_KEY   = "astraia_natal_order";
+
+    function reachGoal(goalName, params) {
+      try {
+        if (typeof ym === "function") {
+          if (params) {
+            ym(YM_COUNTER_ID, "reachGoal", goalName, params);
+          } else {
+            ym(YM_COUNTER_ID, "reachGoal", goalName);
+          }
+        }
+      } catch (_) {}
+    }
 
     let currentOrder = {
       request_id: null,
@@ -543,6 +578,7 @@
     });
 
     function startQuiz() {
+      reachGoal("start_quiz");
       document.getElementById("hero-screen").classList.add("hidden");
       document.getElementById("quiz-screen").classList.remove("hidden");
     }
@@ -629,6 +665,7 @@
         currentOrder.teaser_1 = data.teaser_1 || "";
         currentOrder.teaser_2 = data.teaser_2 || "";
         saveOrderState();
+        reachGoal("order_created", { priority: currentOrder.priority });
 
         renderTeaserScreen();
       } catch (err) {
@@ -646,6 +683,7 @@
       btn.disabled = true;
       btn.textContent = "Переходим к оплате…";
       saveOrderState();
+      reachGoal("click_pay", { request_id: currentOrder.request_id });
 
       try {
         const res = await fetch(API_PAY_URL, {
@@ -707,6 +745,7 @@
 
         document.getElementById("locked-sections").classList.add("hidden");
         document.getElementById("full-sections").classList.remove("hidden");
+        reachGoal("full_unlocked", { request_id: currentOrder.request_id });
       } catch (err) {
         if (btn) {
           btn.disabled = false;
