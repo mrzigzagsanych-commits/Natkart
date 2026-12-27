@@ -29,14 +29,16 @@
   <style>
     :root {
       --bg: #070913;
-      --card: rgba(19, 24, 46, 0.82);
-      --card-light: rgba(29, 36, 68, 0.78);
+      --card: rgba(19, 24, 46, 0.84);
+      --card-light: rgba(29, 36, 68, 0.82);
       --accent: #a78bfa;
       --gold: #f59e0b;
       --gold-light: #fcd34d;
       --text: #f8fafc;
       --muted: #94a3b8;
       --border: rgba(167, 139, 250, 0.24);
+      --ok: #34d399;
+      --warn: #fbbf24;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -99,7 +101,7 @@
       font-size: 13px;
       color: var(--muted);
     }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: #34d399; box-shadow: 0 0 8px #34d399; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
     .hero-grid {
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
@@ -108,7 +110,7 @@
     }
     @media (max-width: 900px) {
       .hero-grid { grid-template-columns: 1fr; gap: 32px; }
-      .wheel-wrap { order: -1; max-width: 300px; margin: 0 auto; }
+      .wheel-wrap { order: -1; max-width: 290px; margin: 0 auto; }
     }
     .badge {
       display: inline-flex;
@@ -121,7 +123,7 @@
       color: var(--gold-light);
       font-size: 13px;
       font-weight: 500;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     h1 {
       font-size: clamp(30px, 4.2vw, 46px);
@@ -132,7 +134,7 @@
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-    .subtitle { color: var(--muted); font-size: 16.5px; margin-bottom: 26px; max-width: 540px; }
+    .subtitle { color: var(--muted); font-size: 16.5px; margin-bottom: 24px; max-width: 540px; }
     .card {
       background: var(--card);
       backdrop-filter: blur(14px);
@@ -141,9 +143,10 @@
       padding: 28px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
     }
-    .checklist { list-style: none; display: grid; gap: 10px; margin-bottom: 22px; font-size: 15px; color: #e2e8f0; }
+    .checklist { list-style: none; display: grid; gap: 10px; margin-bottom: 20px; font-size: 15px; color: #e2e8f0; }
     .checklist li { display: flex; align-items: center; gap: 10px; }
     .checklist span { color: var(--gold); font-weight: 700; }
+    .micro-proof { font-size: 12.5px; color: var(--muted); margin-top: 10px; text-align: center; }
     .wheel-wrap { position: relative; display: grid; place-items: center; }
     .wheel-glow {
       position: absolute;
@@ -225,11 +228,22 @@
     @keyframes spin { to { transform: rotate(360deg); } }
     .section-title { font-size: 20px; font-weight: 700; margin-bottom: 10px; color: #fff; }
     .teaser-text { color: #e2e8f0; font-size: 15.5px; margin-bottom: 14px; white-space: pre-line; }
-    .locked-card { margin-top: 16px; padding: 18px 20px; border-radius: 15px; background: var(--card-light); border: 1px solid #2e375c; }
-    .blur-content { filter: blur(5px); user-select: none; opacity: 0.65; font-size: 14px; color: var(--muted); }
-    .paywall-box { margin-top: 24px; padding: 24px; border-radius: 18px; background: linear-gradient(180deg, rgba(139, 92, 246, 0.18), rgba(15, 19, 38, 0.95)); border: 1px solid var(--gold); text-align: center; }
-    .price { font-size: 32px; font-weight: 800; margin: 6px 0; color: #fff; }
+    .hook-box {
+      margin: 14px 0 18px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(245, 158, 11, 0.09);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 14px;
+      color: #fde68a;
+    }
+    .locked-card { margin-top: 14px; padding: 16px 18px; border-radius: 15px; background: var(--card-light); border: 1px solid #2e375c; }
+    .locked-list { list-style: none; display: grid; gap: 6px; font-size: 13.5px; color: #cbd5e1; margin-top: 8px; }
+    .paywall-box { margin-top: 22px; padding: 24px; border-radius: 18px; background: linear-gradient(180deg, rgba(139, 92, 246, 0.2), rgba(15, 19, 38, 0.96)); border: 1px solid var(--gold); text-align: center; }
+    .price { font-size: 34px; font-weight: 800; margin: 4px 0; color: #fff; }
     .price span { font-size: 16px; color: var(--muted); text-decoration: line-through; margin-left: 8px; font-weight: 400; }
+    .trust-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+    .notice-banner { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.4); color: #fde68a; font-size: 13.5px; }
     footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.06); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 13px; color: #64748b; }
     .link-btn { background: none; border: none; color: #94a3b8; text-decoration: underline; cursor: pointer; font-size: 13px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 5, 12, 0.8); backdrop-filter: blur(6px); z-index: 50; display: grid; place-items: center; padding: 20px; }
@@ -241,7 +255,7 @@
 
   <div class="wrapper">
     <header>
-      <a href="#" class="logo" onclick="resetApp()">
+      <a href="#" class="logo" onclick="resetApp(); return false;">
         <div class="logo-icon">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
             <circle cx="12" cy="12" r="9" opacity="0.6"/>
@@ -255,7 +269,7 @@
       </a>
       <div class="status-pill">
         <span class="dot"></span>
-        <span>Расчёт эфемерид онлайн</span>
+        <span>Анализ карты онлайн</span>
       </div>
     </header>
 
@@ -263,18 +277,19 @@
       <div>
         <!-- ЭКРАН 1: HERO -->
         <div id="hero-screen">
-          <div class="badge">✦ Персональный разбор по дате, времени и городу</div>
+          <div class="badge">✦ Разбор за 10 секунд • Первый блок бесплатно</div>
           <h1>Узнайте ваш врождённый код личности по натальной карте</h1>
           <p class="subtitle">
-            Глубокий портрет вашего характера, денежного потенциала и сценариев в отношениях без сложной терминологии. Первый блок разбора — бесплатно.
+            Конкретный портрет характера, денежного триггера и сценариев в отношениях без эзотерического тумана. Полный разбор — 99 ₽.
           </p>
           <div class="card">
             <ul class="checklist">
               <li><span>✦</span> Ядро личности: Солнце, Луна и ваш внутренний баланс</li>
-              <li><span>✦</span> Денежный канал: где лежат ваши главные точки роста</li>
-              <li><span>✦</span> Любовь и близость: какой партнёр подходит именно вам</li>
+              <li><span>✦</span> Денежный канал: главный тормоз и точка роста</li>
+              <li><span>✦</span> Любовь и близость: повторяющийся сценарий выбора</li>
             </ul>
             <button class="btn" onclick="startQuiz()">Рассчитать мою карту бесплатно</button>
+            <div class="micro-proof">Без регистрации • Данные нужны только для расчёта</div>
           </div>
         </div>
 
@@ -297,7 +312,7 @@
           <div id="step-2" class="hidden">
             <div class="section-title">Шаг 2 из 4. Дата рождения</div>
             <label for="birth-date">Укажите день, месяц и год</label>
-            <input type="date" id="birth-date" />
+            <input type="date" id="birth-date" min="1920-01-01" max="2026-12-31" />
             <button class="btn" onclick="nextStep(3)">Продолжить</button>
             <button class="btn btn-ghost" onclick="nextStep(1)">Назад</button>
           </div>
@@ -343,35 +358,49 @@
             <p class="teaser-text" id="res-teaser-1"></p>
             <p class="teaser-text" id="res-teaser-2"></p>
 
+            <div class="hook-box" id="res-hook">
+              В вашей карте уже выявлен главный акцент («характер и таланты»). В закрытых главах — точный сценарий, где вы теряете деньги и ресурс в отношениях.
+            </div>
+
+            <div id="status-banner" class="notice-banner hidden"></div>
+
             <div id="locked-sections">
               <div class="locked-card">
                 <div class="section-title">🔒 Деньги, карьера и природные таланты</div>
-                <div class="blur-content">
-                  Ваш финансовый канал раскрывается через самостоятельные решения и работу на результат. Главный денежный тормоз связан с привычкой откладывать старт до идеального момента…
-                </div>
+                <ul class="locked-list">
+                  <li>• Какой формат дохода даёт быстрый рост без выгорания</li>
+                  <li>• Главный денежный тормоз по вашей карте</li>
+                </ul>
               </div>
 
               <div class="locked-card">
                 <div class="section-title">🔒 Любовь и сценарий в отношениях</div>
-                <div class="blur-content">
-                  В близких отношениях вам важны интеллектуальная глубина и уважение личных границ. Положение Венеры указывает на повторяющийся сценарий выбора партнёра…
-                </div>
+                <ul class="locked-list">
+                  <li>• Какой партнёр даёт опору, а какой запускает старый круг</li>
+                  <li>• Что именно вы скрываете в близости</li>
+                </ul>
               </div>
 
               <div class="locked-card">
                 <div class="section-title">🔒 Слепые зоны и личная формула силы</div>
-                <div class="blur-content">
-                  Основная утечка энергии происходит там, где вы берёте на себя чужую ответственность. Три ключевых правила, которые возвращают вам ресурс…
-                </div>
+                <ul class="locked-list">
+                  <li>• Где уходит энергия на чужие задачи</li>
+                  <li>• 3 конкретных правила возврата ресурса</li>
+                </ul>
               </div>
 
               <div class="paywall-box">
                 <div style="font-size:13px; color:var(--gold-light); font-weight:700; letter-spacing:0.06em;">ПОЛНАЯ РАСШИФРОВКА КАРТЫ</div>
                 <div class="price">99 ₽ <span>790 ₽</span></div>
                 <p style="font-size:14px; color:#cbd5e1; margin-bottom:16px;">
-                  Мгновенный доступ ко всем закрытым главам про финансы, личную жизнь, слепые зоны и вашу формулу силы.
+                  Откроется сразу на этой странице после оплаты. Без подписок и скрытых списаний.
                 </p>
-                <button class="btn btn-gold" id="unlock-btn" onclick="startPayment()">Открыть полный разбор за 99 ₽</button>
+                <button class="btn btn-gold" id="unlock-btn" onclick="startPayment()">Забрать полный разбор — 99 ₽</button>
+                <div class="trust-row">
+                  <span>✓ ЮKassa</span>
+                  <span>✓ Мгновенный доступ</span>
+                  <span>✓ Гарантия возврата при сбое</span>
+                </div>
               </div>
             </div>
 
@@ -498,11 +527,8 @@
     function reachGoal(goalName, params) {
       try {
         if (typeof ym === "function") {
-          if (params) {
-            ym(YM_COUNTER_ID, "reachGoal", goalName, params);
-          } else {
-            ym(YM_COUNTER_ID, "reachGoal", goalName);
-          }
+          if (params) ym(YM_COUNTER_ID, "reachGoal", goalName, params);
+          else ym(YM_COUNTER_ID, "reachGoal", goalName);
         }
       } catch (_) {}
     }
@@ -515,28 +541,36 @@
       birthCity: "",
       priority: "характер и таланты",
       teaser_1: "",
-      teaser_2: ""
+      teaser_2: "",
+      paid: false,
+      full: null
     };
 
     function saveOrderState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentOrder));
-      } catch (_) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(currentOrder)); } catch (_) {}
     }
 
     function loadOrderState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          currentOrder = { ...currentOrder, ...parsed };
-        }
+        if (raw) currentOrder = { ...currentOrder, ...JSON.parse(raw) };
       } catch (_) {}
     }
 
     function resetApp() {
       try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
       window.location.href = window.location.pathname;
+    }
+
+    function setBanner(text) {
+      const el = document.getElementById("status-banner");
+      if (!text) {
+        el.classList.add("hidden");
+        el.textContent = "";
+        return;
+      }
+      el.textContent = text;
+      el.classList.remove("hidden");
     }
 
     const canvas = document.getElementById("starfield");
@@ -596,6 +630,7 @@
         document.getElementById("step-" + i).classList.toggle("hidden", i !== step);
         document.getElementById("p" + i).classList.toggle("active", i <= step);
       }
+      reachGoal("quiz_step_" + step);
     }
 
     function toggleTime() {
@@ -609,18 +644,57 @@
       document.getElementById("offer-modal").classList.toggle("hidden", !show);
     }
 
+    function renderFullSections(full) {
+      document.getElementById("full-money").textContent = full.money || "";
+      document.getElementById("full-love").textContent = full.love || "";
+      document.getElementById("full-shadow").textContent = full.shadow || "";
+      document.getElementById("locked-sections").classList.add("hidden");
+      document.getElementById("full-sections").classList.remove("hidden");
+    }
+
     function renderTeaserScreen() {
       document.getElementById("res-meta").textContent =
-        `Заявка №${currentOrder.request_id} • ${currentOrder.name || "Гость"} • ${currentOrder.birthDate || ""} • ${currentOrder.birthCity || ""}`;
+        `Заявка №${currentOrder.request_id || "—"} • ${currentOrder.name || "Гость"} • ${currentOrder.birthDate || ""} • ${currentOrder.birthCity || ""}`;
       document.getElementById("res-title").textContent =
-        `${currentOrder.name || "Ваш"}, вот ядро натальной карты`;
+        `${currentOrder.name || "Вы"}, вот ядро натальной карты`;
       document.getElementById("res-teaser-1").textContent = currentOrder.teaser_1 || "";
       document.getElementById("res-teaser-2").textContent = currentOrder.teaser_2 || "";
+
+      const hookMap = {
+        "деньги и карьера": "В вашей карте фокус на финансах: бесплатный блок показывает базу, а в закрытой части — главный денежный тормоз и формат дохода без выгорания.",
+        "отношения": "В вашей карте фокус на близости: бесплатный блок даёт ядро, а в закрытой части — повторяющийся сценарий выбора партнёра и точки напряжения.",
+        "характер и таланты": "В вашей карте уже виден базовый потенциал: в закрытых главах — где вы теряете деньги, какой партнёр даёт опору и формула силы."
+      };
+      document.getElementById("res-hook").textContent = hookMap[currentOrder.priority] || hookMap["характер и таланты"];
 
       document.getElementById("hero-screen").classList.add("hidden");
       document.getElementById("quiz-screen").classList.add("hidden");
       document.getElementById("loading-screen").classList.add("hidden");
       document.getElementById("result-screen").classList.remove("hidden");
+
+      if (currentOrder.paid && currentOrder.full) {
+        renderFullSections(currentOrder.full);
+      }
+    }
+
+    async function postJson(url, payload, timeoutMs = 60000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        const text = await res.text();
+        let data = {};
+        try { data = JSON.parse(text); } catch (_) { throw new Error("Некорректный ответ сервера"); }
+        if (!res.ok || !data.ok) throw new Error(data.error || "Ошибка сервера");
+        return data;
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     async function runCalculation() {
@@ -629,6 +703,8 @@
       currentOrder.birthCity = document.getElementById("birth-city").value.trim() || "не указан";
       const unknownTime = document.getElementById("unknown-time").checked;
       currentOrder.birthTime = unknownTime ? "космограмма" : (document.getElementById("birth-time").value || "космограмма");
+      currentOrder.paid = false;
+      currentOrder.full = null;
 
       document.getElementById("quiz-screen").classList.add("hidden");
       document.getElementById("loading-screen").classList.remove("hidden");
@@ -646,20 +722,13 @@
       }, 1500);
 
       try {
-        const res = await fetch(API_ORDER_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: currentOrder.name,
-            birthDate: currentOrder.birthDate,
-            birthTime: currentOrder.birthTime,
-            birthCity: currentOrder.birthCity,
-            priority: currentOrder.priority
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || "Ошибка расчёта");
+        const data = await postJson(API_ORDER_URL, {
+          name: currentOrder.name,
+          birthDate: currentOrder.birthDate,
+          birthTime: currentOrder.birthTime,
+          birthCity: currentOrder.birthCity,
+          priority: currentOrder.priority
+        }, 25000);
 
         currentOrder.request_id = data.request_id;
         currentOrder.teaser_1 = data.teaser_1 || "";
@@ -667,6 +736,7 @@
         saveOrderState();
         reachGoal("order_created", { priority: currentOrder.priority });
 
+        setBanner("");
         renderTeaserScreen();
       } catch (err) {
         alert("Не удалось построить карту: " + err.message + ". Попробуйте ещё раз.");
@@ -686,29 +756,21 @@
       reachGoal("click_pay", { request_id: currentOrder.request_id });
 
       try {
-        const res = await fetch(API_PAY_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            request_id: currentOrder.request_id,
-            name: currentOrder.name,
-            birthDate: currentOrder.birthDate,
-            birthTime: currentOrder.birthTime,
-            birthCity: currentOrder.birthCity,
-            priority: currentOrder.priority
-          })
-        });
+        const data = await postJson(API_PAY_URL, {
+          request_id: currentOrder.request_id,
+          name: currentOrder.name,
+          birthDate: currentOrder.birthDate,
+          birthTime: currentOrder.birthTime,
+          birthCity: currentOrder.birthCity,
+          priority: currentOrder.priority
+        }, 25000);
 
-        const data = await res.json();
-        if (!res.ok || !data.ok || !data.confirmation_url) {
-          throw new Error(data.error || "Не удалось создать платёж");
-        }
-
+        if (!data.confirmation_url) throw new Error("Не получена ссылка на оплату");
         window.location.href = data.confirmation_url;
       } catch (err) {
-        alert("Ошибка создания платежа: " + err.message);
+        setBanner("Не удалось открыть оплату: " + err.message + ". Напишите на Natkartonline@yandex.ru с номером заявки №" + (currentOrder.request_id || "—") + ".");
         btn.disabled = false;
-        btn.textContent = "Открыть полный разбор за 99 ₽";
+        btn.textContent = "Забрать полный разбор — 99 ₽";
       }
     }
 
@@ -717,42 +779,41 @@
       if (btn) {
         btn.disabled = true;
         btn.textContent = fromRedirect
-          ? "Проверяем оплату и формируем полный разбор…"
-          : "Формируем полный разбор (30–50 сек)…";
+          ? "Проверяем оплату и открываем разбор…"
+          : "Формируем полный разбор…";
       }
       document.getElementById("astro-wheel").classList.add("spin-fast");
 
       try {
-        const res = await fetch(API_FULL_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            request_id: currentOrder.request_id,
-            name: currentOrder.name,
-            birthDate: currentOrder.birthDate,
-            birthTime: currentOrder.birthTime,
-            birthCity: currentOrder.birthCity,
-            priority: currentOrder.priority
-          })
-        });
+        const data = await postJson(API_FULL_URL, {
+          request_id: currentOrder.request_id,
+          name: currentOrder.name,
+          birthDate: currentOrder.birthDate,
+          birthTime: currentOrder.birthTime,
+          birthCity: currentOrder.birthCity,
+          priority: currentOrder.priority
+        }, 70000);
 
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || "Ошибка получения полного разбора");
-
-        document.getElementById("full-money").textContent = data.money || "";
-        document.getElementById("full-love").textContent = data.love || "";
-        document.getElementById("full-shadow").textContent = data.shadow || "";
-
-        document.getElementById("locked-sections").classList.add("hidden");
-        document.getElementById("full-sections").classList.remove("hidden");
+        currentOrder.paid = true;
+        currentOrder.full = {
+          money: data.money || "",
+          love: data.love || "",
+          shadow: data.shadow || ""
+        };
+        saveOrderState();
+        setBanner("");
+        renderFullSections(currentOrder.full);
         reachGoal("full_unlocked", { request_id: currentOrder.request_id });
       } catch (err) {
+        reachGoal("payment_return_error", { request_id: currentOrder.request_id });
+        setBanner(
+          "Оплата могла ещё обрабатываться или возник сбой: " + err.message +
+          ". Нажмите кнопку ещё раз через 10–15 секунд либо напишите на Natkartonline@yandex.ru (заявка №" + (currentOrder.request_id || "—") + ")."
+        );
         if (btn) {
           btn.disabled = false;
-          btn.textContent = "Открыть полный разбор за 99 ₽";
-        }
-        if (!fromRedirect) {
-          alert("Ошибка при загрузке полного разбора: " + err.message);
+          btn.textContent = fromRedirect ? "Проверить оплату и открыть разбор" : "Забрать полный разбор — 99 ₽";
+          btn.onclick = () => unlockFull(false);
         }
       } finally {
         document.getElementById("astro-wheel").classList.remove("spin-fast");
@@ -767,7 +828,9 @@
         currentOrder.request_id = returnedOrderId;
         saveOrderState();
         renderTeaserScreen();
-        unlockFull(true);
+        if (!currentOrder.paid || !currentOrder.full) {
+          unlockFull(true);
+        }
       }
     });
   </script>
