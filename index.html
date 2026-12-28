@@ -148,7 +148,6 @@
     .checklist span { color: var(--gold); font-weight: 700; }
     .micro-proof { font-size: 12.5px; color: var(--muted); margin-top: 10px; text-align: center; }
 
-    /* Астроколесо */
     .wheel-wrap { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
     .wheel-glow {
       position: absolute;
@@ -287,7 +286,7 @@
     .price { font-size: 34px; font-weight: 800; margin: 4px 0; color: #fff; }
     .price span { font-size: 16px; color: var(--muted); text-decoration: line-through; margin-left: 8px; font-weight: 400; }
     .trust-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--muted); }
-    .notice-banner { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.4); color: #fde68a; font-size: 13.5px; }
+    .notice-banner { margin-bottom: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.4); color: #fde68a; font-size: 13.5px; }
     footer { margin-top: 64px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.06); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 13px; color: #64748b; }
     .link-btn { background: none; border: none; color: #94a3b8; text-decoration: underline; cursor: pointer; font-size: 13px; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(3, 5, 12, 0.8); backdrop-filter: blur(6px); z-index: 50; display: grid; place-items: center; padding: 20px; }
@@ -319,6 +318,8 @@
 
     <div class="hero-grid">
       <div>
+        <div id="status-banner" class="notice-banner hidden"></div>
+
         <!-- ЭКРАН 1: HERO -->
         <div id="hero-screen">
           <div class="badge">✦ Разбор за 10 секунд • Первый блок бесплатно</div>
@@ -405,8 +406,6 @@
             <div class="hook-box" id="res-hook">
               В вашей карте уже выявлен главный акцент («характер и таланты»). В закрытых главах — точный сценарий, где вы теряете деньги и ресурс в отношениях.
             </div>
-
-            <div id="status-banner" class="notice-banner hidden"></div>
 
             <div id="locked-sections">
               <div class="locked-card">
@@ -669,19 +668,21 @@
 
     function startQuiz() {
       reachGoal("start_quiz");
+      setBanner("");
       document.getElementById("hero-screen").classList.add("hidden");
       document.getElementById("quiz-screen").classList.remove("hidden");
     }
 
     function nextStep(step) {
       if (step === 2 && !document.getElementById("user-name").value.trim()) {
-        alert("Пожалуйста, введите ваше имя");
+        setBanner("Пожалуйста, введите ваше имя.");
         return;
       }
       if (step === 3 && !document.getElementById("birth-date").value) {
-        alert("Пожалуйста, укажите дату рождения");
+        setBanner("Пожалуйста, укажите дату рождения.");
         return;
       }
+      setBanner("");
       for (let i = 1; i <= 4; i++) {
         document.getElementById("step-" + i).classList.toggle("hidden", i !== step);
         document.getElementById("p" + i).classList.toggle("active", i <= step);
@@ -736,7 +737,7 @@
 
     async function postJson(url, payload, timeoutMs = 60000) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      const timer = setTimeout(() => controller.abort(new DOMException("Timeout", "TimeoutError")), timeoutMs);
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -747,7 +748,7 @@
         const text = await res.text();
         let data = {};
         try { data = JSON.parse(text); } catch (_) { throw new Error("Некорректный ответ сервера"); }
-        if (!res.ok || !data.ok) throw new Error(data.error || "Ошибка сервера");
+        if (!res.ok || !data.ok) throw new Error(data.message || data.error || "Ошибка сервера");
         return data;
       } finally {
         clearTimeout(timer);
@@ -764,6 +765,7 @@
       currentOrder.full = null;
 
       syncWheelFocus();
+      setBanner("");
       document.getElementById("quiz-screen").classList.add("hidden");
       document.getElementById("loading-screen").classList.remove("hidden");
       document.getElementById("astro-wheel").classList.add("spin-fast");
@@ -779,14 +781,26 @@
         document.getElementById("loading-text").textContent = messages[idx];
       }, 1500);
 
+      const payload = {
+        name: currentOrder.name,
+        birthDate: currentOrder.birthDate,
+        birthTime: currentOrder.birthTime,
+        birthCity: currentOrder.birthCity,
+        priority: currentOrder.priority
+      };
+
       try {
-        const data = await postJson(API_ORDER_URL, {
-          name: currentOrder.name,
-          birthDate: currentOrder.birthDate,
-          birthTime: currentOrder.birthTime,
-          birthCity: currentOrder.birthCity,
-          priority: currentOrder.priority
-        }, 25000);
+        let data;
+        try {
+          data = await postJson(API_ORDER_URL, payload, 55000);
+        } catch (firstErr) {
+          if (firstErr && (firstErr.name === "AbortError" || firstErr.name === "TimeoutError")) {
+            document.getElementById("loading-text").textContent = "Сервер отвечает дольше обычного, повторяем расчёт…";
+            data = await postJson(API_ORDER_URL, payload, 55000);
+          } else {
+            throw firstErr;
+          }
+        }
 
         currentOrder.request_id = data.request_id;
         currentOrder.teaser_1 = data.teaser_1 || "";
@@ -797,7 +811,12 @@
         setBanner("");
         renderTeaserScreen();
       } catch (err) {
-        alert("Не удалось построить карту: " + err.message + ". Попробуйте ещё раз.");
+        const isTimeout = err && (err.name === "AbortError" || err.name === "TimeoutError");
+        setBanner(
+          isTimeout
+            ? "Расчёт занял слишком много времени. Попробуйте ещё раз через несколько секунд."
+            : ("Не удалось построить карту: " + (err && err.message ? err.message : "ошибка сети") + ".")
+        );
         document.getElementById("loading-screen").classList.add("hidden");
         document.getElementById("quiz-screen").classList.remove("hidden");
       } finally {
