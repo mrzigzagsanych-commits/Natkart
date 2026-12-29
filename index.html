@@ -592,6 +592,16 @@
       full: null
     };
 
+    let unlockPollingTimer = null;
+    let isPaymentStarting = false;
+
+    function stopUnlockPolling() {
+      if (unlockPollingTimer) {
+        clearTimeout(unlockPollingTimer);
+        unlockPollingTimer = null;
+      }
+    }
+
     function syncWheelFocus() {
       const wheelWrap = document.getElementById("astro-wheel");
       const wheelStatus = document.getElementById("wheel-status");
@@ -612,6 +622,7 @@
     }
 
     function resetApp() {
+      stopUnlockPolling();
       try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
       window.location.href = window.location.pathname;
     }
@@ -756,6 +767,7 @@
     }
 
     async function runCalculation() {
+      stopUnlockPolling();
       currentOrder.name = document.getElementById("user-name").value.trim();
       currentOrder.birthDate = document.getElementById("birth-date").value;
       currentOrder.birthCity = document.getElementById("birth-city").value.trim() || "не указан";
@@ -826,6 +838,10 @@
     }
 
     async function startPayment() {
+      if (isPaymentStarting) return;
+      isPaymentStarting = true;
+      stopUnlockPolling();
+
       const btn = document.getElementById("unlock-btn");
       btn.disabled = true;
       btn.textContent = "Переходим к оплате…";
@@ -845,21 +861,33 @@
         if (!data.confirmation_url) throw new Error("Не получена ссылка на оплату");
         window.location.href = data.confirmation_url;
       } catch (err) {
+        isPaymentStarting = false;
         setBanner("Не удалось открыть оплату: " + err.message + ". Напишите на Natkartonline@yandex.ru с номером заявки №" + (currentOrder.request_id || "—") + ".");
         btn.disabled = false;
         btn.textContent = "Забрать полный разбор — 99 ₽";
       }
     }
 
-    async function unlockFull(fromRedirect = false) {
+    async function unlockFull(fromRedirect = false, attempt = 0, startedAt = Date.now()) {
+      stopUnlockPolling();
       const btn = document.getElementById("unlock-btn");
+      const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
+      const maxWaitSec = 110;
+      const pollIntervalMs = 4000;
+
       if (btn) {
         btn.disabled = true;
-        btn.textContent = fromRedirect
+        btn.textContent = elapsedSec < 8
           ? "Проверяем оплату и открываем разбор…"
-          : "Формируем полный разбор…";
+          : `Формируем полный разбор (${elapsedSec} с)…`;
       }
       document.getElementById("astro-wheel").classList.add("spin-fast");
+
+      if (attempt === 0) {
+        setBanner(
+          `Заявка №${currentOrder.request_id || "—"} сохранена. Обычно сборка занимает 40–60 сек — не закрывайте страницу.`
+        );
+      }
 
       try {
         const data = await postJson(API_FULL_URL, {
@@ -869,7 +897,7 @@
           birthTime: currentOrder.birthTime,
           birthCity: currentOrder.birthCity,
           priority: currentOrder.priority
-        }, 70000);
+        }, 25000);
 
         currentOrder.paid = true;
         currentOrder.full = {
@@ -881,19 +909,34 @@
         setBanner("");
         renderFullSections(currentOrder.full);
         reachGoal("full_unlocked", { request_id: currentOrder.request_id });
+        document.getElementById("astro-wheel").classList.remove("spin-fast");
       } catch (err) {
+        const nowElapsed = Math.round((Date.now() - startedAt) / 1000);
+        const isRateLimit = err && /429|rate_limit/i.test(String(err.message || ""));
+
+        if (nowElapsed < maxWaitSec) {
+          setBanner(
+            isRateLimit
+              ? `Сервер попросил паузу — автоматически повторим проверку через пару секунд (заявка №${currentOrder.request_id || "—"}).`
+              : `Разбор ещё собирается (${nowElapsed} с). Продолжаем проверять автоматически…`
+          );
+          unlockPollingTimer = setTimeout(() => {
+            unlockFull(fromRedirect, attempt + 1, startedAt);
+          }, isRateLimit ? 8000 : pollIntervalMs);
+          return;
+        }
+
         reachGoal("payment_return_error", { request_id: currentOrder.request_id });
+        document.getElementById("astro-wheel").classList.remove("spin-fast");
         setBanner(
-          "Оплата могла ещё обрабатываться или возник сбой: " + err.message +
-          ". Нажмите кнопку ещё раз через 10–15 секунд либо напишите на Natkartonline@yandex.ru (заявка №" + (currentOrder.request_id || "—") + ")."
+          "Генерация заняла больше обычного: " + (err && err.message ? err.message : "ожидание истекло") +
+          ". Нажмите кнопку ниже, чтобы проверить ещё раз, или напишите на Natkartonline@yandex.ru (заявка №" + (currentOrder.request_id || "—") + ")."
         );
         if (btn) {
           btn.disabled = false;
-          btn.textContent = fromRedirect ? "Проверить оплату и открыть разбор" : "Забрать полный разбор — 99 ₽";
-          btn.onclick = () => unlockFull(false);
+          btn.textContent = "Проверить оплату и открыть разбор";
+          btn.onclick = () => unlockFull(false, 0, Date.now());
         }
-      } finally {
-        document.getElementById("astro-wheel").classList.remove("spin-fast");
       }
     }
 
