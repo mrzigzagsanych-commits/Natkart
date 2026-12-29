@@ -592,15 +592,8 @@
       full: null
     };
 
-    let unlockPollingTimer = null;
+    let unlockInFlight = false;
     let isPaymentStarting = false;
-
-    function stopUnlockPolling() {
-      if (unlockPollingTimer) {
-        clearTimeout(unlockPollingTimer);
-        unlockPollingTimer = null;
-      }
-    }
 
     function syncWheelFocus() {
       const wheelWrap = document.getElementById("astro-wheel");
@@ -622,7 +615,6 @@
     }
 
     function resetApp() {
-      stopUnlockPolling();
       try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
       window.location.href = window.location.pathname;
     }
@@ -712,6 +704,10 @@
       document.getElementById("offer-modal").classList.toggle("hidden", !show);
     }
 
+    function hasValidFull(full) {
+      return Boolean(full && (full.money || full.love || full.shadow));
+    }
+
     function renderFullSections(full) {
       document.getElementById("full-money").textContent = full.money || "";
       document.getElementById("full-love").textContent = full.love || "";
@@ -741,8 +737,11 @@
       document.getElementById("loading-screen").classList.add("hidden");
       document.getElementById("result-screen").classList.remove("hidden");
 
-      if (currentOrder.paid && currentOrder.full) {
+      if (currentOrder.paid && hasValidFull(currentOrder.full)) {
         renderFullSections(currentOrder.full);
+      } else {
+        document.getElementById("full-sections").classList.add("hidden");
+        document.getElementById("locked-sections").classList.remove("hidden");
       }
     }
 
@@ -767,7 +766,6 @@
     }
 
     async function runCalculation() {
-      stopUnlockPolling();
       currentOrder.name = document.getElementById("user-name").value.trim();
       currentOrder.birthDate = document.getElementById("birth-date").value;
       currentOrder.birthCity = document.getElementById("birth-city").value.trim() || "не указан";
@@ -840,7 +838,6 @@
     async function startPayment() {
       if (isPaymentStarting) return;
       isPaymentStarting = true;
-      stopUnlockPolling();
 
       const btn = document.getElementById("unlock-btn");
       btn.disabled = true;
@@ -868,26 +865,19 @@
       }
     }
 
-    async function unlockFull(fromRedirect = false, attempt = 0, startedAt = Date.now()) {
-      stopUnlockPolling();
-      const btn = document.getElementById("unlock-btn");
-      const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
-      const maxWaitSec = 180;
-      const pollIntervalMs = 5000;
+    async function unlockFull(fromRedirect = false) {
+      if (unlockInFlight) return;
+      unlockInFlight = true;
 
+      const btn = document.getElementById("unlock-btn");
       if (btn) {
         btn.disabled = true;
-        btn.textContent = elapsedSec < 8
-          ? "Проверяем оплату и открываем разбор…"
-          : `Собираем полный разбор (${elapsedSec} с)…`;
+        btn.textContent = "Проверяем оплату и собираем разбор…";
       }
       document.getElementById("astro-wheel").classList.add("spin-fast");
-
-      if (attempt === 0) {
-        setBanner(
-          `Заявка №${currentOrder.request_id || "—"} сохранена. Идёт сборка полного разбора — не закрывайте страницу.`
-        );
-      }
+      setBanner(
+        `Заявка №${currentOrder.request_id || "—"} проверяется. Формирование разбора может занять до минуты — не закрывайте страницу.`
+      );
 
       try {
         const data = await postJson(API_FULL_URL, {
@@ -897,45 +887,37 @@
           birthTime: currentOrder.birthTime,
           birthCity: currentOrder.birthCity,
           priority: currentOrder.priority
-        }, 35000);
+        }, 95000);
 
-        currentOrder.paid = true;
-        currentOrder.full = {
+        const full = {
           money: data.money || "",
           love: data.love || "",
           shadow: data.shadow || ""
         };
-        saveOrderState();
-        setBanner("");
-        renderFullSections(currentOrder.full);
-        reachGoal("full_unlocked", { request_id: currentOrder.request_id });
-        document.getElementById("astro-wheel").classList.remove("spin-fast");
-      } catch (err) {
-        const nowElapsed = Math.round((Date.now() - startedAt) / 1000);
-        const isRateLimit = err && /429|rate_limit/i.test(String(err.message || ""));
-
-        if (nowElapsed < maxWaitSec) {
-          setBanner(
-            isRateLimit
-              ? `Сервер попросил паузу — проверяем автоматически (заявка №${currentOrder.request_id || "—"}).`
-              : `Разбор ещё собирается (${nowElapsed} с). Продолжаем проверять автоматически…`
-          );
-          unlockPollingTimer = setTimeout(() => {
-            unlockFull(fromRedirect, attempt + 1, startedAt);
-          }, isRateLimit ? 9000 : pollIntervalMs);
-          return;
+        if (!hasValidFull(full)) {
+          throw new Error("Сервер ещё не вернул текст разбора");
         }
 
+        currentOrder.paid = true;
+        currentOrder.full = full;
+        saveOrderState();
+        setBanner("");
+        renderFullSections(full);
+        reachGoal("full_unlocked", { request_id: currentOrder.request_id });
+      } catch (err) {
         reachGoal("payment_return_error", { request_id: currentOrder.request_id });
-        document.getElementById("astro-wheel").classList.remove("spin-fast");
         setBanner(
-          "Разбор ещё готовится. Нажмите кнопку ниже для проверки или напишите на Natkartonline@yandex.ru (заявка №" + (currentOrder.request_id || "—") + ")."
+          "Разбор ещё готовится или соединение прервалось. Нажмите кнопку ниже для ручной проверки (заявка №" +
+          (currentOrder.request_id || "—") + ")."
         );
         if (btn) {
           btn.disabled = false;
           btn.textContent = "Проверить статус ещё раз";
-          btn.onclick = () => unlockFull(false, 0, Date.now());
+          btn.onclick = () => unlockFull(false);
         }
+      } finally {
+        unlockInFlight = false;
+        document.getElementById("astro-wheel").classList.remove("spin-fast");
       }
     }
 
@@ -945,10 +927,20 @@
       const params = new URLSearchParams(window.location.search);
       const returnedOrderId = params.get("order_id");
       if (returnedOrderId) {
+        if (currentOrder.request_id && String(currentOrder.request_id) !== String(returnedOrderId)) {
+          currentOrder.paid = false;
+          currentOrder.full = null;
+          currentOrder.teaser_1 = "";
+          currentOrder.teaser_2 = "";
+          currentOrder.name = "";
+          currentOrder.birthDate = "";
+          currentOrder.birthCity = "";
+          currentOrder.birthTime = "";
+        }
         currentOrder.request_id = returnedOrderId;
         saveOrderState();
         renderTeaserScreen();
-        if (!currentOrder.paid || !currentOrder.full) {
+        if (!currentOrder.paid || !hasValidFull(currentOrder.full)) {
           unlockFull(true);
         }
       }
