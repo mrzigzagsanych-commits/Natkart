@@ -872,20 +872,20 @@
       stopUnlockPolling();
       const btn = document.getElementById("unlock-btn");
       const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
-      const maxWaitSec = 110;
-      const pollIntervalMs = 4000;
+      const maxWaitSec = 180;
+      const pollIntervalMs = 5000;
 
       if (btn) {
         btn.disabled = true;
         btn.textContent = elapsedSec < 8
           ? "Проверяем оплату и открываем разбор…"
-          : `Формируем полный разбор (${elapsedSec} с)…`;
+          : `Собираем полный разбор (${elapsedSec} с)…`;
       }
       document.getElementById("astro-wheel").classList.add("spin-fast");
 
       if (attempt === 0) {
         setBanner(
-          `Заявка №${currentOrder.request_id || "—"} сохранена. Обычно сборка занимает 40–60 сек — не закрывайте страницу.`
+          `Заявка №${currentOrder.request_id || "—"} сохранена. Идёт сборка полного разбора — не закрывайте страницу.`
         );
       }
 
@@ -897,7 +897,7 @@
           birthTime: currentOrder.birthTime,
           birthCity: currentOrder.birthCity,
           priority: currentOrder.priority
-        }, 25000);
+        }, 35000);
 
         currentOrder.paid = true;
         currentOrder.full = {
@@ -917,24 +917,23 @@
         if (nowElapsed < maxWaitSec) {
           setBanner(
             isRateLimit
-              ? `Сервер попросил паузу — автоматически повторим проверку через пару секунд (заявка №${currentOrder.request_id || "—"}).`
+              ? `Сервер попросил паузу — проверяем автоматически (заявка №${currentOrder.request_id || "—"}).`
               : `Разбор ещё собирается (${nowElapsed} с). Продолжаем проверять автоматически…`
           );
           unlockPollingTimer = setTimeout(() => {
             unlockFull(fromRedirect, attempt + 1, startedAt);
-          }, isRateLimit ? 8000 : pollIntervalMs);
+          }, isRateLimit ? 9000 : pollIntervalMs);
           return;
         }
 
         reachGoal("payment_return_error", { request_id: currentOrder.request_id });
         document.getElementById("astro-wheel").classList.remove("spin-fast");
         setBanner(
-          "Генерация заняла больше обычного: " + (err && err.message ? err.message : "ожидание истекло") +
-          ". Нажмите кнопку ниже, чтобы проверить ещё раз, или напишите на Natkartonline@yandex.ru (заявка №" + (currentOrder.request_id || "—") + ")."
+          "Разбор ещё готовится. Нажмите кнопку ниже для проверки или напишите на Natkartonline@yandex.ru (заявка №" + (currentOrder.request_id || "—") + ")."
         );
         if (btn) {
           btn.disabled = false;
-          btn.textContent = "Проверить оплату и открыть разбор";
+          btn.textContent = "Проверить статус ещё раз";
           btn.onclick = () => unlockFull(false, 0, Date.now());
         }
       }
