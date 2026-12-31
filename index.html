@@ -904,6 +904,7 @@
         setBanner("");
         renderFullSections(full);
         reachGoal("full_unlocked", { request_id: currentOrder.request_id });
+        reachGoal("payment_success", { request_id: currentOrder.request_id });
       } catch (err) {
         reachGoal("payment_return_error", { request_id: currentOrder.request_id });
         setBanner(
